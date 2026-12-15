@@ -8,7 +8,12 @@ bp = Blueprint("api", __name__)
 VALID_PRIORITIES = ("basse", "normale", "haute")
 
 def _to_dict(row):
-    return {"id": row["id"], "title": row["title"], "done": bool(row["done"]), "priority": row["priority"]}
+    return {
+    "id": row["id"],
+    "title": row["title"],
+    "done": bool(row["done"]),
+    "priority": row["priority"],
+}
 
 
 @bp.get("/health")
@@ -30,9 +35,13 @@ def create_task():
     if not title:
         return jsonify(error="Le champ 'title' est obligatoire"), 400
     if priority not in VALID_PRIORITIES:
-        return jsonify(error="La priorité est invalide. Elle doit être l'une des suivantes : " + ", ".join(VALID_PRIORITIES)), 400
+        error_message = (
+            "La priorité est invalide. Elle doit être l'une des suivantes : "
+            + ", ".join(VALID_PRIORITIES)
+        )
+        return jsonify(error=error_message), 400
     db = get_db()
-    cur = db.execute("INSERT INTO tasks (title, priority) VALUES (?, ?)", (title, priority),)
+    cur = db.execute("INSERT INTO tasks (title, priority) VALUES (?, ?)", (title, priority))
     db.commit()
     row = db.execute("SELECT * FROM tasks WHERE id = ?", (cur.lastrowid,)).fetchone()
     return jsonify(_to_dict(row)), 201
