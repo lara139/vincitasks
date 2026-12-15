@@ -5,13 +5,37 @@ Dépôt : lara1239\vincitasks
 
 ## Jour 1 – Contrôle des changements et premier pipeline
 
-![alt text](image.png)
+- Lancement en local du projet
+L'application VinciTasks a été lancée en local après installation des dépendances. Les tests initiaux ont permis de vérifier son bon fonctionnement avant les modifications.
+![alt text](preuves/TP01/A/code_fonctionne_local.png)
+
 - Règles de protection choisies et justification :
-![alt text](image-5.png)
+Les règles suivantes ont été activées sur la branche principale main :
+
+    - Require a pull request before merging : impose une Pull Request pour éviter les modifications directes non vérifiées.
+    - Require approvals : demande une validation par un autre membre avant la fusion.
+    - Dismiss stale pull request approvals when new commits are pushed : oblige à faire réexaminer les nouvelles modifications.
+    - Require review from Code Owners : permet de solliciter les responsables des fichiers concernés.
+    - Require conversation resolution before merging : évite de fusionner avec des discussions de revue non résolues.
+    - Restrict deletions : empêche la suppression accidentelle de la branche principale.
+    - Block force pushes : protège l'historique Git contre les réécritures forcées.
+    - Bypass list vide : empêche de contourner les règles de protection.
+![alt text](preuves/TP01/A/regle1.png)
+
 - Preuve du refus de push direct (capture) :
-![alt text](image-4.png)
-- ajout des tests
-![alt text](image-3.png)
+Une tentative de push direct sur la branche main a été réalisée après activation des règles. GitHub a refusé l'opération, confirmant le bon fonctionnement de la protection.
+![alt text](preuves/TP01/A/refus_push.png)
+
+- Ajout des tests
+Deux tests ont été ajoutés dans tests/test_tasks.py pour vérifier la priorité par défaut (normale) et le refus d'une priorité invalide avec un code HTTP 400.
+
+L'ensemble de la suite de tests a ensuite été exécuté avec succès : 8 tests réussis sur 8.
+![alt text](preuves/TP01/A/tests_ajoutes.png)
+
+- Approuver la PR par un autre membre
+Une Pull Request a été créée pour proposer les modifications. Un autre membre a été sollicité pour examiner le code, laisser un commentaire et approuver les changements avant leur fusion.
+![alt text](preuves/TP01/A/validation_pr_autre.png)
+
 - Durée du pipeline avant / après cache :
 - Difficultés rencontrées :
 
