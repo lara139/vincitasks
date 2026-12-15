@@ -1,9 +1,11 @@
 # Rapport de TP – CI/CD M1
 
-Nom(s) :
-Dépôt :
+Nom(s) : SCHWITZGABEL Lara
+Dépôt : lara1239\vincitasks
 
 ## Jour 1 – Contrôle des changements et premier pipeline
+
+![alt text](image.png)
 - Règles de protection choisies et justification :
 - Preuve du refus de push direct (capture) :
 - Durée du pipeline avant / après cache :
