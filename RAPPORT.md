@@ -7,7 +7,11 @@ Dépôt : lara1239\vincitasks
 
 ![alt text](image.png)
 - Règles de protection choisies et justification :
+![alt text](image-5.png)
 - Preuve du refus de push direct (capture) :
+![alt text](image-4.png)
+- ajout des tests
+![alt text](image-3.png)
 - Durée du pipeline avant / après cache :
 - Difficultés rencontrées :
 
