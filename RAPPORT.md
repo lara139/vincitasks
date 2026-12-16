@@ -78,6 +78,14 @@ Après construction des deux images, j'ai comparé leur occupation sur le disque
 Les deux images Docker occupent respectivement 198 MB pour vincitasks:local et 1,64 GB pour vincitasks:full.
 L'image `python:3.12-slim` est donc plus légère et permet de réduire l'espace disque utilisé.
 
+- Versionning 
+![alt text](preuves/TP02/A/digest.png)
+
+Un tag est un nom attribué à une image Docker pour identifier une version, par exemple 1.0.0. Un digest est une empreinte SHA256 qui identifie précisément le contenu de l'image et permet de vérifier son intégrité.
+
+- Création des environnements : 
+![alt text](preuves/TP02/B/recette.png)
+![alt text](preuves/TP02/B/production.png)
 
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
