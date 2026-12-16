@@ -14,15 +14,15 @@ permissions:
 
 jobs:
   lint:
-    name : Vérification du code
+    name: Vérification du code
     runs-on: ubuntu-latest
 
     steps:
       - name: Vérifier le code
-      - uses: actions/checkout@v4
+        uses: actions/checkout@v4
 
       - name: Configurer Python
-      - uses: actions/setup-python@v5
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
@@ -33,12 +33,13 @@ jobs:
         run: ruff check .
 
   test:
+    name: Tests Python ${{ matrix.python-version }}
     needs: lint
     runs-on: ubuntu-latest
 
     strategy:
       matrix:
-        python-version: ["3.11", "3.12"]  
+        python-version: ["3.11", "3.12"]
 
     steps:
       - name: Récupérer le code
@@ -56,8 +57,8 @@ jobs:
         run: pytest --junitxml=rapport-tests.xml
 
       - name: Archiver le rapport JUnit
-      if: always()
-        uses: actions/upload-artifact@v3
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: rapport-tests-python-${{ matrix.python-version }}
           path: rapport-tests.xml
