@@ -88,6 +88,12 @@ Un tag est un nom attribué à une image Docker pour identifier une version, par
 ![alt text](preuves/TP02/B/production.png)
 
 
+- Attendre la validation pour déployer en prod 
+![alt text](preuves/TP02/B/validation_prod.png)
+
+![alt text](preuves/TP02/B/deploiement_ok.png)
+
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
