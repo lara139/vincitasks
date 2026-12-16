@@ -43,6 +43,10 @@ Durée du pipeline avant cache : Durée totale du job : 8 secondes Durée de l'i
 Le pipeline automatise l'installation des dépendances, la vérification du code avec Ruff et l'exécution des tests avec Pytest.
 ![alt text](preuves/TP01/B/pipeline_initial.png)
 
+![alt text](preuves/TP01/C/avec_cache1.png)
+
+![alt text](preuves/TP01/C/avec_cache2.png)
+
 - Génération d'une erreur dans le pipeline en modifiant Healthcheck
 ![alt text](preuves/TP01/B/erreur_pipeline.png)
 
@@ -54,9 +58,27 @@ Cette durée est importante car elle permet à l'équipe d'identifier rapidement
 
 ![alt text](preuves/TP01/B/temps_reperage.png)
 
+- Pipeline obligatoire
+![alt text](preuves/TP01/C/mr_grisee.png)
+
+- Badge annulation 
+![alt text](preuves/TP01/C/badge.png)
+
 - Difficultés rencontrées :
 
 ## Jour 2 – Build, versionnement et déploiement continu
+
+![alt text](preuves/TP02/A/local_user.png)
+
+- Comparaison des tailles des images Docker
+Après construction des deux images, j'ai comparé leur occupation sur le disque avec la commande docker images vincitasks.
+
+![alt text](preuves/TP02/A/taille_images.png)
+
+Les deux images Docker occupent respectivement 198 MB pour vincitasks:local et 1,64 GB pour vincitasks:full.
+L'image `python:3.12-slim` est donc plus légère et permet de réduire l'espace disque utilisé.
+
+
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
