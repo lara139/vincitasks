@@ -46,6 +46,14 @@ Le pipeline automatise l'installation des dépendances, la vérification du code
 - Génération d'une erreur dans le pipeline en modifiant Healthcheck
 ![alt text](preuves/TP01/B/erreur_pipeline.png)
 
+- Correction de l'erreur générée avec git revert HEAD
+![alt text](preuves/TP01/B/revert_HEAD_pipeline.png)
+
+Le test défectueux a été détecté environ 7 secondes après le push. 
+Cette durée est importante car elle permet à l'équipe d'identifier rapidement les erreurs introduites dans le code. Plus le retour est rapide, plus les corrections sont simples à effectuer et moins le risque d'intégrer un code défectueux dans la branche principale est élevé.
+
+![alt text](preuves/TP01/B/temps_reperage.png)
+
 - Difficultés rencontrées :
 
 ## Jour 2 – Build, versionnement et déploiement continu

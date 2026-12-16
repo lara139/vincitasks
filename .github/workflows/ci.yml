@@ -13,20 +13,53 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  lint:
+    name: Vérification du code
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+    steps:
+      - name: Vérifier le code
+        uses: actions/checkout@v4
+
+      - name: Configurer Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Installer les dépendances
         run: pip install -r requirements-dev.txt
 
-      - name: Vérifier le code
+      - name: Vérifier le code avec Ruff
         run: ruff check .
+
+  test:
+    name: Tests Python ${{ matrix.python-version }}
+    needs: lint
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Configurer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Installer les dépendances
+        run: pip install -r requirements-dev.txt
 
       - name: Exécuter les tests
         run: pytest --junitxml=rapport-tests.xml
+
+      - name: Archiver le rapport JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests-python-${{ matrix.python-version }}
+          path: rapport-tests.xml
+          if-no-files-found: warn
