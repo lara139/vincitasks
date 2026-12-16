@@ -37,6 +37,15 @@ Une Pull Request a été créée pour proposer les modifications. Un autre membr
 ![alt text](preuves/TP01/A/validation_pr_autre.png)
 
 - Durée du pipeline avant / après cache :
+
+Durée du pipeline avant cache : Durée totale du job : 8 secondes Durée de l'installation des dépendances (pip install) : 3 secondes
+
+Le pipeline automatise l'installation des dépendances, la vérification du code avec Ruff et l'exécution des tests avec Pytest.
+![alt text](preuves/TP01/B/pipeline_initial.png)
+
+- Génération d'une erreur dans le pipeline en modifiant Healthcheck
+![alt text](preuves/TP01/B/erreur_pipeline.png)
+
 - Difficultés rencontrées :
 
 ## Jour 2 – Build, versionnement et déploiement continu
