@@ -94,6 +94,13 @@ Un tag est un nom attribué à une image Docker pour identifier une version, par
 ![alt text](preuves/TP02/B/deploiement_ok.png)
 
 
+- Release
+Le passage de la version 1.0.0 à la version 1.1.0 correspond à un incrément mineur. En effet, l'ajout du champ « priorité » constitue une nouvelle fonctionnalité qui enrichit l'application existante, sans introduire de rupture de compatibilité avec les fonctionnalités précédentes.
+
+Selon les règles du versionnement sémantique (SemVer), une nouvelle fonctionnalité rétrocompatible justifie l'incrément du numéro de version mineure.
+
+![alt text](preuves/TP02/C/release.png)
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
