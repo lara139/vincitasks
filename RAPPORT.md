@@ -1,105 +1,220 @@
 # Rapport de TP – CI/CD M1
 
 Nom(s) : SCHWITZGABEL Lara
-Dépôt : lara1239\vincitasks
+Dépôt : lara139\vincitasks
 
 ## Jour 1 – Contrôle des changements et premier pipeline
 
 - Lancement en local du projet
 L'application VinciTasks a été lancée en local après installation des dépendances. Les tests initiaux ont permis de vérifier son bon fonctionnement avant les modifications.
+
+Les 6 tests initiaux passent avec succès en 0,19 seconde et Ruff ne détecte aucune erreur.
+
 ![alt text](preuves/TP01/A/code_fonctionne_local.png)
 
-- Règles de protection choisies et justification :
-Les règles suivantes ont été activées sur la branche principale main :
+- Mise en place de CODEOWNERS et du modèle de Pull Request
 
-    - Require a pull request before merging : impose une Pull Request pour éviter les modifications directes non vérifiées.
-    - Require approvals : demande une validation par un autre membre avant la fusion.
-    - Dismiss stale pull request approvals when new commits are pushed : oblige à faire réexaminer les nouvelles modifications.
-    - Require review from Code Owners : permet de solliciter les responsables des fichiers concernés.
-    - Require conversation resolution before merging : évite de fusionner avec des discussions de revue non résolues.
-    - Restrict deletions : empêche la suppression accidentelle de la branche principale.
-    - Block force pushes : protège l'historique Git contre les réécritures forcées.
-    - Bypass list vide : empêche de contourner les règles de protection.
+Deux fichiers ont été ajoutés dans le dossier .github du dépôt.
+
+Le fichier CODEOWNERS permet d'associer certains fichiers ou dossiers à des responsables afin de faciliter leur relecture.
+
+![alt text](preuves/TP01/A/CODEOWNERS.png)
+
+
+Le fichier pull_request_template.md permet de proposer automatiquement une structure lors de la création d'une Pull Request. Il aide à présenter les modifications et les vérifications effectuées.
+
+![alt text](preuves/TP01/A/modele_PR.png)
+
+
+- Règles de protection choisies et justification
+
+Les règles suivantes ont été activées sur la branche principale `main` :
+
+- **Require a pull request before merging** : évite les modifications directes sur `main` sans relecture préalable.
+- **Require approvals** : impose la validation d'un autre membre avant la fusion pour limiter les erreurs non détectées.
+- **Dismiss stale pull request approvals when new commits are pushed** : évite qu'une ancienne validation reste valable après de nouvelles modifications non vérifiées.
+- **Require review from Code Owners** : garantit que les fichiers concernés sont relus par leurs responsables.
+- **Require conversation resolution before merging** : évite de fusionner du code alors que des remarques de revue restent sans réponse.
+- **Restrict deletions** : empêche la suppression accidentelle de la branche principale.
+- **Block force pushes** : protège l'historique Git contre les réécritures forcées.
+- **Bypass list vide** : empêche les utilisateurs ou rôles autorisés de contourner les règles de protection.
+
 ![alt text](preuves/TP01/A/regle1.png)
+![alt text](preuves/TP01/A/regle2.png)
+![alt text](preuves/TP01/A/regle3.png)
 
-- Preuve du refus de push direct (capture) :
-Une tentative de push direct sur la branche main a été réalisée après activation des règles. GitHub a refusé l'opération, confirmant le bon fonctionnement de la protection.
+
+- Preuve du refus de push direct :
+
+Une tentative de push direct sur la branche main a été réalisée après l'activation des règles de protection. GitHub a refusé l'opération avec l'erreur GH013, indiquant que les modifications doivent obligatoirement passer par une Pull Request. Cela confirme que la protection de la branche fonctionne.
+
 ![alt text](preuves/TP01/A/refus_push.png)
 
+
 - Ajout des tests
+
 Deux tests ont été ajoutés dans tests/test_tasks.py pour vérifier la priorité par défaut (normale) et le refus d'une priorité invalide avec un code HTTP 400.
 
 L'ensemble de la suite de tests a ensuite été exécuté avec succès : 8 tests réussis sur 8.
+
 ![alt text](preuves/TP01/A/tests_ajoutes.png)
 
-- Approuver la PR par un autre membre
-Une Pull Request a été créée pour proposer les modifications. Un autre membre a été sollicité pour examiner le code, laisser un commentaire et approuver les changements avant leur fusion.
+
+- Création et fusion de la Pull Request
+
+Une Pull Request a été créée depuis la branche feat/priorite-taches pour proposer les modifications dans la branche main.
+
+Les commits respectent la convention Conventional Commits :
+    - feat: ajout du champ priorite
+    - test: ajout des tests de priorite
+
+La Pull Request a ensuite été validée pour être fusionnée dans main par un autre membre du dépôt.
+
+![alt text](preuves/TP01/A/commits.png)
+
+
+- Approbation de la PR par un autre membre
+
+Un autre membre, YSO-DEV, a examiné les modifications, laissé un commentaire et approuvé la Pull Request avant sa fusion.
+
 ![alt text](preuves/TP01/A/validation_pr_autre.png)
 
-- Durée du pipeline avant / après cache :
 
-Durée du pipeline avant cache : Durée totale du job : 8 secondes Durée de l'installation des dépendances (pip install) : 3 secondes
+- Durée du pipeline avant :
+
+Le pipeline CI a été exécuté avec succès. La durée totale du job était de 8 secondes, dont 3 secondes consacrées à l'installation des dépendances avec pip install.
 
 Le pipeline automatise l'installation des dépendances, la vérification du code avec Ruff et l'exécution des tests avec Pytest.
 ![alt text](preuves/TP01/B/pipeline_initial.png)
+
+
+- Génération d'une erreur dans le pipeline en modifiant le test test_health :
+
+Pour vérifier le fonctionnement de la CI, le test test_health a été volontairement modifié afin de provoquer une erreur.
+
+Le pipeline a détecté l'échec du test et s'est terminé en erreur. Cela permet de vérifier que les problèmes sont signalés automatiquement lors d'une modification du code.
+![alt text](preuves/TP01/B/erreur_pipeline.png)
+
+
+- Correction de l'erreur avec git revert HEAD
+
+Après avoir constaté l'échec du pipeline, la modification qui avait provoqué l'erreur a été annulée avec la commande git revert HEAD.
+
+Une nouvelle exécution du pipeline a ensuite confirmé que les tests fonctionnaient à nouveau correctement.
+![alt text](preuves/TP01/B/revert_HEAD_pipeline.png)
+
+
+Le test défectueux a été détecté environ 7 secondes après le lancement du pipeline.
+
+Ce délai correspond au temps d'exécution de la vérification automatique, sans compter le temps d'attente avant le lancement du pipeline, qui dépendait de la validation par un autre membre de l'équipe.
+
+Cette durée est importante car elle permet à l'équipe d'identifier rapidement les erreurs introduites dans le code. Plus le retour est rapide, plus les corrections peuvent être effectuées tôt et moins le risque d'intégrer du code défectueux dans la branche principale est élevé.
+
+![alt text](preuves/TP01/B/temps_reperage.png)
+
+
+- Comparaison des durées d'installation avec et sans cache
+
+Avant la mise en place du cache, l'installation des dépendances avec pip install durait environ 12 secondes.
+
+![alt text](preuves/TP01/C/sans_cache.png)
+
+Après l'ajout du cache, les durées observées étaient les suivantes :
+    - Deuxième exécution : 13 secondes.
+    - Troisième exécution : 14 secondes.
+
+Les résultats ne montrent pas de réduction du temps d'installation. Le projet ayant peu de dépendances, le temps nécessaire à leur installation est déjà relativement court. Ici, le cache n'apporte pas de gain visible.
 
 ![alt text](preuves/TP01/C/avec_cache1.png)
 
 ![alt text](preuves/TP01/C/avec_cache2.png)
 
-- Génération d'une erreur dans le pipeline en modifiant Healthcheck
-![alt text](preuves/TP01/B/erreur_pipeline.png)
 
-- Correction de l'erreur générée avec git revert HEAD
-![alt text](preuves/TP01/B/revert_HEAD_pipeline.png)
+- Pipeline obligatoire :
 
-Le test défectueux a été détecté environ 7 secondes après le push. 
-Cette durée est importante car elle permet à l'équipe d'identifier rapidement les erreurs introduites dans le code. Plus le retour est rapide, plus les corrections sont simples à effectuer et moins le risque d'intégrer un code défectueux dans la branche principale est élevé.
+Lorsqu'un test est défectueux, le pipeline échoue et GitHub grise le bouton de fusion de la Pull Request. Il n'est donc pas possible de fusionner les modifications tant que les vérifications obligatoires ne sont pas validées.
 
-![alt text](preuves/TP01/B/temps_reperage.png)
-
-- Pipeline obligatoire
 ![alt text](preuves/TP01/C/mr_grisee.png)
 
-- Badge annulation 
+
+- Badge CI :
+
+Un badge a été ajouté au README.md pour afficher directement l'état du pipeline CI. Il permet de voir rapidement si les dernières vérifications du projet ont réussi.
+
 ![alt text](preuves/TP01/C/badge.png)
 
+
 - Difficultés rencontrées :
+J'ai rencontré quelques difficultés lors de la configuration du pipeline et des règles de protection de main. Il a fallu faire plusieurs ajustements pour que les vérifications fonctionnent correctement.
+
+
 
 ## Jour 2 – Build, versionnement et déploiement continu
 
+- Test de l'image en local 
+
+L'image Docker a été construite et lancée en local. J'ai vérifié que l'application fonctionnait correctement et que le conteneur utilisait un utilisateur non-root (UID 10001).
+
 ![alt text](preuves/TP02/A/local_user.png)
 
+
 - Comparaison des tailles des images Docker
-Après construction des deux images, j'ai comparé leur occupation sur le disque avec la commande docker images vincitasks.
+Après la construction des deux images, j'ai comparé leur taille avec la commande docker images vincitasks.
 
 ![alt text](preuves/TP02/A/taille_images.png)
 
-Les deux images Docker occupent respectivement 198 MB pour vincitasks:local et 1,64 GB pour vincitasks:full.
+L'image vincitasks:local occupe 198 MB, contre 1,64 GB pour vincitasks:full.
 L'image `python:3.12-slim` est donc plus légère et permet de réduire l'espace disque utilisé.
 
-- Versionning 
-![alt text](preuves/TP02/A/digest.png)
 
-Un tag est un nom attribué à une image Docker pour identifier une version, par exemple 1.0.0. Un digest est une empreinte SHA256 qui identifie précisément le contenu de l'image et permet de vérifier son intégrité.
+- Mise en place du déploiement 
 
-- Création des environnements : 
+Le workflow CD a été configuré pour automatiser la construction et le déploiement de l'image Docker sur les différents environnements.
+
+Les deux environnements ont d'abord été créés avec des paramètres adaptés à chacun. 
+
 ![alt text](preuves/TP02/B/recette.png)
+
 ![alt text](preuves/TP02/B/production.png)
 
 
-- Attendre la validation pour déployer en prod 
+- Déploiement en environnement de recette puis validation avant le déploiement en production :
+
+L'application est d'abord déployée sur l'environnement de recette. Cela permet de vérifier son bon fonctionnement avant de passer en production.
+Le passage en production nécessite une validation manuelle par un autre membre de l'équipe.
+
 ![alt text](preuves/TP02/B/validation_prod.png)
+
+
+- Déploiement en production : 
+
+Une fois la validation effectuée, le workflow pousuit le déploiement sur l'environnement de production. 
 
 ![alt text](preuves/TP02/B/deploiement_ok.png)
 
 
-- Release
-Le passage de la version 1.0.0 à la version 1.1.0 correspond à un incrément mineur. En effet, l'ajout du champ « priorité » constitue une nouvelle fonctionnalité qui enrichit l'application existante, sans introduire de rupture de compatibilité avec les fonctionnalités précédentes.
+- Publication de la release
 
-Selon les règles du versionnement sémantique (SemVer), une nouvelle fonctionnalité rétrocompatible justifie l'incrément du numéro de version mineure.
+La version 1.1.0 a été publiée sur GitHub sous forme de release. Elle permet de retrouver la version du projet et les notes associées.
 
 ![alt text](preuves/TP02/C/release.png)
+
+- Lancement du rollback
+
+Un retour à une version précédente a été lancé manuellement depuis GitHub Actions. J'ai renseigné la version 1.0.0 afin de restaurer cette version sur l'environnement de production.
+
+![alt text](preuves/TP02/C/début.png)
+
+
+- Exécution du rollback
+
+Le workflow a récupéré l'image 1.0.0 depuis GitHub Container Registry, puis l'a déployée sur l'environnement de production.
+
+Un smoke test a ensuite été exécuté pour vérifier que l'application répondait avec la version attendue.
+
+Le workflow s'est terminé avec succès. Le job de rollback a duré 11 secondes, pour une durée totale d'exécution d'environ 30 secondes.
+
+![alt text](preuves/TP02/C/rollbak.png)
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
