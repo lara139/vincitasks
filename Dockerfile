@@ -1,5 +1,5 @@
 # Installation 
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 
 WORKDIR /app
 
@@ -10,7 +10,7 @@ COPY requirements.txt .
 RUN pip install --prefix=/install -r requirements.txt
 
 # Run
-FROM python:3.12-slim AS run
+FROM python:3.15-slim AS run
 
 WORKDIR /app
 
