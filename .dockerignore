@@ -1,5 +1,8 @@
 .git
+.github
 .venv
+_pycache_
 tests
 *.db
 .env
+RAPPORT.md
