@@ -319,4 +319,44 @@ Les deux alertes B105 précédemment détectées ont disparu. Le nombre total d'
 
 Les trois alertes restantes (B104, B608 et B506) concernent d'autres problèmes de sécurité, indépendants de l'externalisation des secrets.
 
+
+- verif des tests 
+![alt text](preuves/TP03/A/tests_ok.png)
+![alt text](preuves/TP03/A/correction_cle.png)
+
+**Résultat du premier scan Gitleaks**
+
+Le premier lancement du workflow échoue alors que les secrets ont été retirés du fichier `app/config.py`.
+
+![alt text](preuves/TP03/A/echec_job.png)
+
+Cela s'explique par leur présence dans les anciens commits Git. Grâce à `fetch-depth: 0`, Gitleaks analyse l'ensemble de l'historique du dépôt et retrouve les anciennes valeurs.
+
+L'empreinte du secret révoqué est donc ajoutée dans `.gitleaksignore`, avec un commentaire indiquant sa date de révocation, afin d'éviter de signaler à nouveau cette détection connue.
+
+![alt text](preuves/TP03/A/gitleaksignore.png)
+
+
+![alt text](preuves/TP03/A/commit_refuse.png)
+
+![alt text](preuves/TP03/A/code_security.png)
+
+
+### Étape 5 – Durcissement des workflows GitHub Actions
+
+J'ai renforcé la sécurité des cinq workflows GitHub Actions du projet : CI, CD, rollback, Release Please et Gitleaks.
+
+Les modifications réalisées sont les suivantes :
+
+- **Permissions minimales :** ajout de `permissions: {}` au niveau global de chaque workflow, puis définition des droits nécessaires directement au niveau de chaque job.
+- **Sécurisation du checkout :** ajout de `persist-credentials: false` sur les étapes `actions/checkout` qui n'ont pas besoin de conserver les identifiants Git.
+- **Épinglage des actions :** remplacement des références classiques d'`actions/checkout` et d'`actions/setup-python` par leurs SHA de commit complets, avec la version correspondante en commentaire.
+- **Prévention des injections :** vérification des commandes `run:` pour éviter d'y intégrer directement des expressions provenant de `github.event` ou des entrées utilisateur. Les valeurs nécessaires sont désormais transmises par des variables d'environnement.
+
+Les permissions ont été adaptées aux besoins de chaque workflow. Par exemple, le workflow CD conserve les droits nécessaires à la publication et à la récupération des images sur GHCR, tandis que Release Please conserve les droits nécessaires à la création et à la mise à jour des Pull Requests.
+
+Ces changements permettent de limiter les privilèges accordés aux workflows et de réduire les risques liés à l'exécution des actions GitHub.
+
+
+
 ## Jour 4 – DAST, non-régression, performance du pipeline
