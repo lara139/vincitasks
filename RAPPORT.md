@@ -366,4 +366,157 @@ Il a ensuite lancé des PR :
 ![alt text](preuves/TP03/A/PR_ouvertes_dependabot.png)
 
 
+# Étape 8 – Exécution des contrôles de sécurité
+
+## 1. Exécution du workflow
+
+Le workflow `Security` a été lancé manuellement sur la branche `main`, à partir du code actuel du dépôt.
+
+| Élément | Valeur |
+|---|---|
+| Dépôt | `lara139/vincitasks` |
+| Branche | `main` |
+| Commit | `2afff9a241a10c4fc79e87b13274c96bb9546445` |
+| Exécution | [Workflow Security n°30](https://github.com/lara139/vincitasks/actions/runs/50086905173) |
+| Résultat global | **Échec** |
+
+L'échec est attendu : plusieurs contrôles sont configurés pour bloquer le workflow en cas de détection de problèmes de sécurité.
+
+### Résultat des jobs
+
+| Job | Résultat |
+|---|---|
+| Gitleaks | Échec |
+| Semgrep | Réussi |
+| Bandit | Échec |
+| SCA (pip-audit) | Échec |
+| Trivy (image Docker) | Échec |
+| Génération du SBOM | Réussie |
+
+## 2. Problèmes détectés
+
+### 2.1 Gitleaks – Détection de secrets
+
+| Règle | Fichier | Ligne | Sévérité |
+|---|---|---:|---|
+| `aws-access-token` | `app/config.py` | 9 | Non précisée |
+
+Un secret de type AWS Access Token a été retrouvé dans l'historique Git, dans le commit `2734fab6928f86f41cb08924ed736eedc3de3401`.
+
+### 2.2 Bandit – Analyse du code Python
+
+| Règle | Fichier | Ligne | Sévérité |
+|---|---|---:|---|
+| `B104 – hardcoded_bind_all_interfaces` | `wsgi.py` | 6 | Medium |
+| `B608 – hardcoded_sql_expressions` | `app/routes.py` | 72 | Medium |
+| `B506 – yaml_load` | `app/routes.py` | 80 | Medium |
+
+Trois problèmes ont été détectés :
+- Configuration réseau avec `0.0.0.0` et mode debug activé.
+- Construction d'une requête SQL par concaténation.
+- Utilisation de `yaml.load()` avec `yaml.Loader`.
+
+### 2.3 Semgrep – Analyse SAST
+
+L'analyse a été publiée dans **GitHub → Security → Code scanning**.
+
+15 alertes ont été remontées.
+
+**Alertes Error**
+
+| Règle | Fichier | Ligne | Sévérité |
+|---|---|---:|---|
+| `python.lang.security.deserialization.avoid-pyyaml-load.avoid-pyyaml-load` | `app/routes.py` | 80 | Error |
+| `python.flask.security.injection.tainted-sql-string.tainted-sql-string` | `app/routes.py` | 72 | Error |
+
+**Alertes Warning**
+
+| Règle | Fichier | Ligne | Sévérité |
+|---|---|---:|---|
+| `python.flask.security.audit.app-run-param-config.avoid_app_run_with_bad_host` | `wsgi.py` | 6 | Warning |
+| `yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag` | `.github/workflows/rollback.yml` | 30 | Warning |
+| `yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag` | `.github/workflows/release-please.yml` | 21 | Warning |
+| `yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag` | `.github/workflows/ci.yml` | 78 | Warning |
+| `yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag` | `.github/workflows/cd.yml` | 121 | Warning |
+| `yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag` | `.github/workflows/cd.yml` | 86 | Warning |
+| `yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag` | `.github/workflows/cd.yml` | 50 | Warning |
+| `yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag` | `.github/workflows/cd.yml` | 41 | Warning |
+| `yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag` | `.github/workflows/cd.yml` | 33 | Warning |
+| `yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag` | `.github/workflows/cd.yml` | 30 | Warning |
+| `package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown` | `.github/dependabot.yml` | 15 | Warning |
+| `package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown` | `.github/dependabot.yml` | 10 | Warning |
+| `package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown` | `.github/dependabot.yml` | 5 | Warning |
+
+### 2.4 pip-audit – Analyse des dépendances
+
+25 vulnérabilités ont été annoncées dans quatre dépendances.
+
+| Dépendance | Version analysée | Identifiant de vulnérabilité | Correctif indiqué |
+|---|---:|---|---:|
+| Flask | 3.0.3 | `PYSEC-2026-2151` | 3.1.3 |
+| Werkzeug | 3.0.3 | `PYSEC-2026-2045` | 3.0.6 |
+| Werkzeug | 3.0.3 | `PYSEC-2026-1860` | 3.0.6 |
+| Werkzeug | 3.0.3 | `PYSEC-2026-2046` | 3.1.4 |
+| Werkzeug | 3.0.3 | `PYSEC-2026-2044` | 3.1.5 |
+| Werkzeug | 3.0.3 | `PYSEC-2026-2320` | 3.1.6 |
+| Werkzeug | 3.0.3 | `PYSEC-2026-3417` | 3.0.6 |
+| Werkzeug | 3.0.3 | `PYSEC-2026-4312` | 3.1.9 |
+| Jinja2 | 3.1.4 | `PYSEC-2026-1475` | 3.1.5 |
+| Jinja2 | 3.1.4 | `PYSEC-2026-1472` | 3.1.5 |
+| Jinja2 | 3.1.4 | `PYSEC-2026-1471` | 3.1.6 |
+| Requests | 2.31.0 | `PYSEC-2026-1873` | 2.32.0 |
+| Requests | 2.31.0 | `PYSEC-2026-1872` | 2.32.4 |
+| Requests | 2.31.0 | `PYSEC-2026-2275` | 2.33.0 |
+
+**Fichier concerné :** `requirements.txt` (dépendances du projet).
+
+**Sévérité :** non précisée dans la sortie de pip-audit.
+
+Le job s'est arrêté après l'échec de pip-audit. Le scan Trivy du système de fichiers prévu dans ce job n'a donc pas été exécuté.
+
+### 2.5 Trivy – Analyse de l'image Docker
+
+| Élément | Résultat |
+|---|---|
+| Outil | Trivy |
+| Cible | Image Docker du projet |
+| Sévérités recherchées | HIGH et CRITICAL |
+| Résultat | Échec |
+
+Le scan de l'image a détecté des vulnérabilités. Les identifiants CVE, les fichiers ou paquets concernés et les sévérités détaillées restent à relever dans les logs du job Trivy.
+
+### 2.6 SBOM – Inventaire logiciel
+
+Le SBOM a été généré avec succès au format CycloneDX, puis archivé dans les artefacts GitHub Actions.
+
+| Élément | Résultat |
+|---|---|
+| Format | CycloneDX |
+| Génération | Réussie |
+| Archivage | Réussi |
+| Durée de conservation | 90 jours |
+
+## 3. Conclusion
+
+L'exécution du workflow `Security` sur le code actuel s'est terminée en échec, conformément à l'objectif de cette étape.
+
+Les contrôles ont notamment identifié un secret dans l'historique Git, trois problèmes dans le code Python, des vulnérabilités dans les dépendances ainsi que des alertes de configuration dans les workflows GitHub Actions.
+
+Les résultats Semgrep sont également disponibles dans **Security → Code scanning**, avec 2 alertes Error et 13 alertes Warning.
+
+Enfin, le SBOM CycloneDX a été généré et archivé avec succès. Ces résultats montrent que les contrôles automatisés permettent d'identifier les problèmes de sécurité avant l'intégration ou le déploiement du projet.
+
+![alt text](preuves/TP03/B/echec_security.png)
+
+![alt text](preuves/TP03/B/gitleaks.png)
+
+![alt text](preuves/TP03/B/bandit.png)
+
+![alt text](preuves/TP03/B/Docker_SBOM.png)
+
+![alt text](preuves/TP03/B/SCA.png)
+
+![alt text](preuves/TP03/B/code_scanning.png)
+
+
 ## Jour 4 – DAST, non-régression, performance du pipeline
