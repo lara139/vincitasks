@@ -358,5 +358,12 @@ Les permissions ont été adaptées aux besoins de chaque workflow. Par exemple,
 Ces changements permettent de limiter les privilèges accordés aux workflows et de réduire les risques liés à l'exécution des actions GitHub.
 
 
+J'ai configuré Dependabot pour surveiller chaque semaine les dépendances Python (pip), les GitHub Actions et les images Docker. Après l'intégration de la configuration dans main, Dependabot a lancé automatiquement ses trois vérifications.
+
+![alt text](preuves/TP03/A/PR_dependabot.png)
+
+Il a ensuite lancé des PR :
+![alt text](preuves/TP03/A/PR_ouvertes_dependabot.png)
+
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
