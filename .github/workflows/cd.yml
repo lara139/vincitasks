@@ -61,6 +61,7 @@ jobs:
           echo "image=ghcr.io/${REPOSITORY}@${{ steps.build.outputs.digest }}" >> "$GITHUB_OUTPUT"
 
   deploy-recette:
+    name: Déployer en recette
     needs: image
     runs-on: ubuntu-latest
     environment: recette
@@ -90,6 +91,9 @@ jobs:
     needs: [image, deploy-recette]
     runs-on: ubuntu-latest
     environment: production
+
+    env:
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
 
     permissions:
       contents: read

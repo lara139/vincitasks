@@ -216,6 +216,107 @@ Le workflow s'est terminé avec succès. Le job de rollback a duré 11 secondes,
 
 ![alt text](preuves/TP02/C/rollback.png)
 
+
+Bonus :
+Remplacer le tag manuel par release-please (calcul automatique de la version à partir des commits
+conventionnels).
+à ompleter
+
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
+
+### Détections Gitleaks
+
+| Fichier et ligne   | Règle Gitleaks    | Nature           | Justification                                      |
+|--------------------|-------------------|------------------|----------------------------------------------------|
+| `app/config.py:10` | `generic-api-key` | Secret exposé   | Clé d'accès détectée dans le code et l'historique Git. |
+
+### Détections Bandit – Alertes B105
+
+| Fichier et ligne   | Règle | Nature         | Justification                           |
+|--------------------|-------|----------------|-----------------------------------------|
+| `app/config.py:8`  | B105  | Secret exposé | Clé secrète Flask codée en dur.         |
+| `app/config.py:10` | B105  | Secret exposé | Clé d'accès au stockage codée en dur.   |
+
+### Comparaison des deux outils
+
+Les deux outils détectent un secret associé à `STORAGE_SECRET_ACCESS_KEY` dans `app/config.py`, à la ligne 10.
+
+Cependant, Gitleaks analyse les fichiers ainsi que l'historique Git pour rechercher les secrets exposés, tandis que Bandit analyse statiquement le code Python et repère notamment les chaînes ressemblant à des mots de passe grâce à la règle B105.
+
+Les résultats ne sont donc pas identiques : Gitleaks a détecté une seule valeur, tandis que Bandit a également identifié la clé `SECRET_KEY` à la ligne 8. Les deux outils sont complémentaires.
+
+
+### Étape 2 – Procédure de remédiation des secrets exposés
+
+Si un secret réel est découvert dans le code ou dans l'historique Git, l'équipe applique la procédure suivante.
+
+#### 1. Révoquer immédiatement le secret
+
+La première action consiste à révoquer ou désactiver le secret compromis auprès du service concerné (clé API, accès au stockage, mot de passe, etc.).
+
+Un nouveau secret est ensuite généré. Il ne doit pas être ajouté directement dans le code source.
+
+Cette action est prioritaire, car supprimer le secret du fichier ne suffit pas : il peut toujours être récupéré depuis l'historique Git.
+
+#### 2. Prévenir les personnes concernées
+
+L'incident doit être signalé rapidement :
+- Au responsable technique ou administrateur du projet.
+- Au RSSI ou au responsable de la sécurité.
+- À l'équipe DevOps ou aux personnes responsables de l'infrastructure.
+
+Ils doivent être informés de la nature du secret exposé, de son emplacement et de la période pendant laquelle il a pu être accessible.
+
+#### 3. Vérifier l'absence d'utilisation frauduleuse
+
+L'équipe examine les journaux d'activité du service concerné afin de rechercher :
+- Des connexions inhabituelles ou provenant d'adresses IP inconnues.
+- Des utilisations à des horaires inhabituels.
+- Des requêtes ou opérations non autorisées.
+- Une augmentation anormale de la consommation ou des coûts.
+
+Les journaux GitHub et les journaux d'accès au service sont également examinés pour déterminer si le secret a pu être consulté ou utilisé.
+
+Les éléments suspects sont conservés comme preuves et font l'objet d'une investigation.
+
+#### 4. Corriger le code et sécuriser le secret
+
+Les valeurs sensibles sont supprimées du code source et remplacées par des variables d'environnement.
+
+Le nouveau secret est stocké dans un gestionnaire de secrets, par exemple les secrets d'un environnement GitHub Actions.
+
+L'application et le pipeline sont ensuite mis à jour pour utiliser ce nouveau secret sans l'exposer dans le dépôt.
+
+#### 5. Faut-il réécrire l'historique Git ?
+
+La réécriture de l'historique Git peut être envisagée pour supprimer les anciennes versions contenant le secret, notamment à l'aide de `git filter-repo`.
+
+**Avantages :**
+- Évite que le secret reste visible dans les anciens commits du dépôt.
+- Réduit le risque de récupération accidentelle depuis l'historique GitHub.
+
+**Risques :**
+- Modifie les identifiants des commits concernés.
+- Peut perturber le travail des collaborateurs et nécessiter une synchronisation de leurs dépôts.
+- Nécessite généralement un push forcé et une coordination avec l'équipe.
+
+**Limites :**
+- Ne révoque pas le secret.
+- Ne supprime pas nécessairement les copies présentes dans les clones, forks, caches ou autres sauvegardes.
+- Ne garantit pas que personne n'a déjà récupéré le secret.
+
+La réécriture de l'historique est donc une mesure complémentaire. Elle ne remplace jamais la révocation du secret.
+
+#### Conclusion
+
+L'ordre de priorité est le suivant : révoquer le secret, prévenir les responsables, rechercher une éventuelle utilisation frauduleuse, remplacer le secret dans le code et les outils de déploiement, puis envisager le nettoyage de l'historique Git.
+
+**Vérification après externalisation des secrets**
+
+Après remplacement des valeurs codées en dur dans `app/config.py` par des variables d'environnement, une nouvelle analyse Bandit a été effectuée.
+
+Les deux alertes B105 précédemment détectées ont disparu. Le nombre total d'anomalies est passé de 5 à 3.
+
+Les trois alertes restantes (B104, B608 et B506) concernent d'autres problèmes de sécurité, indépendants de l'externalisation des secrets.
 
 ## Jour 4 – DAST, non-régression, performance du pipeline
