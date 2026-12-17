@@ -214,7 +214,7 @@ Un smoke test a ensuite été exécuté pour vérifier que l'application répond
 
 Le workflow s'est terminé avec succès. Le job de rollback a duré 11 secondes, pour une durée totale d'exécution d'environ 30 secondes.
 
-![alt text](preuves/TP02/C/rollbak.png)
+![alt text](preuves/TP02/C/rollback.png)
 
 ## Jour 3 – Sécurité dans le pipeline (secrets, SAST, SCA)
 
