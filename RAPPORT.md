@@ -787,3 +787,156 @@ Une Pull Request ne peut donc pas être intégrée tant que ces vérifications o
 
 ![Capture d'écran – Contrôles obligatoires](preuves/TP03/B/controles_obligatoires.png)
 
+
+# TP03 – Suite : remédiation, non-régression et conformité
+
+## C – Remédiation, tests de non-régression et conformité PSSI
+
+Cette dernière partie consiste à corriger les vulnérabilités détectées précédemment, à ajouter des tests pour éviter leur réapparition, à mettre à jour les dépendances et à évaluer le niveau de conformité du projet avec les règles de la PSSI.
+
+**Fichiers concernés :** [Routes de l'application](app/routes.py) · [Point d'entrée WSGI](wsgi.py) · [Dépendances Python](requirements.txt) · [Tests de sécurité](tests/test_security.py) · [Configuration Trivy](.trivyignore)
+
+
+
+### Étape 9 – Correction des vulnérabilités et tests de non-régression
+
+À la suite des analyses réalisées avec Bandit et Semgrep dans la partie précédente, trois problèmes principaux ont été corrigés dans le code de l'application :
+
+- Une injection SQL possible dans la recherche de tâches.
+- Une désérialisation YAML non sécurisée avec `yaml.load()`.
+- Une configuration du serveur de développement qui activait le mode debug et écoutait sur toutes les interfaces réseau.
+
+Pour chaque problème, j'ai d'abord ajouté un test de sécurité qui échouait avec l'ancien code. Après la correction, j'ai relancé les tests afin de vérifier que le comportement attendu était bien respecté.
+
+#### 1. Correction de l'injection SQL
+
+**Fichier concerné :** [Routes de l'application](app/routes.py)  
+**Test ajouté :** [Tests de sécurité](tests/test_security.py)
+
+La fonction de recherche construisait initialement sa requête SQL en ajoutant directement le contenu fourni par l'utilisateur dans la requête. Cette méthode permettait de modifier la requête SQL en utilisant une entrée spécialement construite.
+
+J'ai ajouté un test qui crée deux tâches, puis effectue une recherche contenant une tentative d'injection SQL. Le test vérifie que cette recherche ne retourne aucune tâche.
+
+**Résultat avant correction :** le test échoue, car l'ancienne requête retourne les deux tâches au lieu d'une liste vide.
+
+![Capture d'écran – erreur injection SQL](preuves/TP03/C/erreur_injection_sql.png)
+
+Pour corriger le problème, j'ai remplacé la concaténation directe de la requête par un paramètre SQL `?`. La valeur recherchée est désormais transmise séparément à la base de données.
+
+Cette méthode permet de traiter le contenu fourni par l'utilisateur comme une simple valeur et non comme une partie de la requête SQL.
+
+**Résultat après correction :** le test passe et la tentative d'injection ne permet plus de récupérer les tâches.
+
+![Capture d'écran – correction injection SQL](preuves/TP03/C/correction_injection_sql.png)
+
+#### 2. Sécurisation de l'import YAML
+
+**Fichier concerné :** [Routes de l'application](app/routes.py)  
+**Test ajouté :** [Tests de sécurité](tests/test_security.py)
+
+La fonction d'import utilisait initialement `yaml.load()` avec `yaml.Loader`. Cette méthode pouvait permettre de désérialiser des objets Python et d'exécuter des opérations non souhaitées à partir d'un document YAML malveillant.
+
+J'ai ajouté un test qui envoie un contenu YAML contenant une instruction dangereuse. Le test vérifie que l'application refuse la requête avec le code HTTP `400`.
+
+**Résultat avant correction :** le test échoue avec l'ancienne méthode de chargement YAML.
+
+![Capture d'écran – erreur YAML](preuves/TP03/C/erreur_yaml.png)
+
+J'ai remplacé `yaml.load()` par `yaml.safe_load()`, qui limite le chargement aux types de données simples autorisés. J'ai également ajouté une gestion des erreurs YAML afin que l'application retourne une réponse `400` lorsqu'un document est invalide ou non autorisé.
+
+**Résultat après correction :** le test passe et le contenu YAML dangereux est rejeté.
+
+![Capture d'écran – correction YAML](preuves/TP03/C/correction_yaml.png)
+
+#### 3. Sécurisation du serveur de développement
+
+**Fichier concerné :** [Point d'entrée WSGI](wsgi.py)  
+**Test ajouté :** [Tests de sécurité](tests/test_security.py)
+
+La configuration initiale du serveur de développement présentait deux problèmes :
+
+- Le mode debug était activé avec `debug=True`.
+- Le serveur écoutait sur `0.0.0.0`, ce qui le rendait accessible depuis toutes les interfaces réseau.
+
+J'ai ajouté un test qui vérifie que ces deux configurations ne sont plus présentes dans le fichier `wsgi.py`.
+
+**Résultat avant correction :** le test échoue avec l'ancienne configuration.
+
+![Capture d'écran – erreur serveur](preuves/TP03/C/erreur_serveur.png)
+
+J'ai ensuite modifié le point d'entrée WSGI pour désactiver le mode debug et limiter le serveur de développement à l'adresse locale `127.0.0.1`.
+
+**Résultat après correction :** le test passe. Le serveur de développement n'active plus le mode debug et n'écoute plus sur toutes les interfaces réseau.
+
+![Capture d'écran – correction serveur](preuves/TP03/C/correction_serveur.png)
+
+#### Bilan des corrections
+
+Les trois vulnérabilités identifiées précédemment ont donc été traitées. Les tests de non-régression permettent de vérifier que les corrections restent effectives et qu'une modification ultérieure ne réintroduit pas ces problèmes.
+
+
+### Étape 10 – Mise à jour des dépendances
+
+**Fichier concerné :** [Dépendances Python](requirements.txt)
+
+L'analyse réalisée avec `pip-audit` dans la partie précédente avait identifié plusieurs vulnérabilités dans les versions utilisées par le projet.
+
+J'ai mis à jour les dépendances concernées en utilisant des versions corrigées, notamment :
+
+| Dépendance | Ancienne version | Nouvelle version |
+|---|---:|---:|
+| Flask | 3.0.3 | 3.1.3 |
+| Werkzeug | 3.0.3 | 3.1.9 |
+| Jinja2 | 3.1.4 | 3.1.6 |
+| Requests | 2.31.0 | 2.33.0 |
+| pytest | 8.3.3 | 9.0.3 |
+
+J'ai également ajouté `pytest` dans `requirements.txt`. En effet, après la première mise à jour, `pip-audit` signalait encore des vulnérabilités sur cette dépendance, car elle était installée dans l'environnement virtuel mais n'était pas déclarée dans le fichier des dépendances. J'ai donc ajouté sa version corrigée pour que l'audit prenne également en compte cette dépendance.
+
+La mise à jour a été effectuée directement dans `requirements.txt`, puis les dépendances ont été réinstallées à partir de ce fichier.
+
+![Capture d'écran – mise à jour requirements](preuves/TP03/C/maj_requirements.png)
+
+L'objectif de cette étape est de réduire les vulnérabilités connues dans les composants utilisés par l'application et de maintenir les dépendances à jour.
+
+Les tests du projet et l'audit des dépendances sont ensuite relancés pour vérifier que les nouvelles versions restent compatibles avec l'application et qu'aucune vulnérabilité connue ne subsiste.
+
+
+### Étape 11 – Gestion des exceptions Trivy
+
+**Fichier concerné :** [Configuration Trivy](.trivyignore)
+
+J'ai créé un fichier `.trivyignore` à la racine du projet afin de montrer comment documenter une éventuelle exception lors d'une analyse de vulnérabilités avec Trivy.
+
+L'exemple ajouté est volontairement fictif et commenté. Il présente les informations qui doivent accompagner une exception :
+
+- L'identifiant de la vulnérabilité concernée.
+- La justification de l'exception.
+- Le nom de la personne ayant approuvé l'exception.
+- Une date d'expiration limitée à 30 jours maximum.
+
+![Capture d'écran – fichier trivyignore](preuves/TP03/C/.trivyignore.png)
+
+Cet exemple sert uniquement à illustrer le format attendu. Il ne correspond pas à une dérogation réellement approuvée et ne désactive aucun contrôle Trivy.
+
+
+
+### Étape 12 – Matrice de conformité PSSI
+
+Pour terminer, j'ai établi une matrice permettant de comparer les contrôles réellement mis en place dans le projet avec les dix règles de l'annexe A de la PSSI.
+
+Cette matrice indique, pour chaque règle, le contrôle associé, son emplacement dans le pipeline, les preuves disponibles et les éventuelles limites restantes.
+
+| Règle | Contrôle mis en place | Emplacement / preuve | Limites restantes |
+|---|---|---|---|
+| **R1 – Gestion des secrets** | Gitleaks analyse le dépôt et son historique. Les secrets utilisés par les workflows sont stockés dans les secrets GitHub. | Workflow `security.yml`, job Gitleaks, `app/config.py` et historique Git. | Un ancien secret AWS a été détecté dans l'historique. Sa révocation n'a pas pu être vérifiée. |
+| **R2 – Revue des modifications** | Protection de la branche `main`, Pull Requests obligatoires, approbations et règles CODEOWNERS. | Paramètres de protection GitHub, Pull Requests et environnement de production. | La qualité de la revue dépend toujours d'une validation humaine par une personne différente de l'auteur. |
+| **R3 – Vulnérabilités en production** | Analyse des dépendances avec `pip-audit` et analyse des images avec Trivy. Mise à jour des dépendances vulnérables. | Workflow `security.yml`, jobs SCA et Trivy, fichier `requirements.txt`. | Les bases de vulnérabilités évoluent régulièrement. Les analyses sont planifiées chaque semaine afin de détecter les nouvelles vulnérabilités. En revanche, la détection ne déclenche pas automatiquement la mise à jour des dépendances : une correction peut nécessiter une intervention.|
+| **R4 – Analyse de sécurité automatisée** | Utilisation de Bandit et Semgrep pour analyser le code, complétée par les tests de non-régression. | Workflow `security.yml`, jobs Bandit et Semgrep, fichier `tests/test_security.py`. | Bandit bloque le pipeline en cas de détection, mais Semgrep reste informatif. Le blocage systématique de toutes les alertes de sévérité moyenne ou supérieure n'est donc pas garanti. |
+| **R5 – Sécurité des conteneurs** | Dockerfile multi-stage basé sur `python:3.12-slim`, exécution avec un utilisateur non-root et analyse de l'image avec Trivy. | [Dockerfile](Dockerfile), workflow `security.yml` et résultats Trivy. | L'image de base doit être régulièrement mise à jour pour bénéficier des derniers correctifs. |
+| **R6 – Inventaire logiciel** | Génération d'un SBOM au format CycloneDX avec Trivy et archivage comme artefact GitHub Actions. | Workflow `security.yml`, job SBOM et artefact généré. | La génération d'un SBOM ne garantit pas l'absence de vulnérabilités. Sa conservation doit être assurée pour chaque version publiée. |
+| **R7 – Moindre privilège** | Permissions minimales au niveau des workflows et des jobs, actions épinglées par SHA et utilisation des secrets GitHub Actions. | Fichiers .github/workflows/, configuration permissions: {} et secret RELEASE_PLEASE_TOKEN. | Les permissions sont définies au niveau des workflows et des jobs pour limiter les droits accordés aux pipelines. |
+| **R8 – Gestion des exceptions** | Création d'un fichier .trivyignore présentant le format de documentation d'une exception : identifiant, justification, validation et date d'expiration. | Fichier .trivyignore | L'exemple est fictif et sert uniquement à illustrer le format. Aucune dérogation réelle validée par le RSSI n'a été mise en place. |
+| **R9 – Tests DAST** | **Non couverte.** Aucun test DAST automatisé n'est actuellement intégré au pipeline. | Aucun job DAST dans .github/workflows/security.yml. | Ajouter un scan OWASP ZAP sur l'application déployée en recette avant d'autoriser sa mise en production. |
+| **R10 – Conservation des journaux** | Les exécutions GitHub Actions conservent les journaux des pipelines et les résultats des contrôles sont disponibles sous forme d'artefacts. | Historique GitHub Actions et artefacts des workflows. | La conservation effective des journaux et preuves pendant au moins 90 jours n'est pas démontrée pour l'ensemble des contrôles. Il faudrait définir et vérifier une durée de rétention de 90 jours minimum. |
+
