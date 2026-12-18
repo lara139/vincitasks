@@ -27,3 +27,4 @@ def test_wsgi_does_not_enable_debug_or_listen_on_all_interfaces():
     assert "debug=True" not in source
     assert 'host="0.0.0.0"' not in source
     assert "host='0.0.0.0'" not in source
+
