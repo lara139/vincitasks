@@ -1,4 +1,4 @@
-﻿name: DAST
+name: DAST
 
 on:
   workflow_run:
@@ -13,7 +13,7 @@ jobs:
     name: Scan DAST avec OWASP ZAP
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
 
     permissions:
       contents: read
@@ -25,8 +25,30 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
+      - name: Vérifier le fichier de règles ZAP
+        run: |
+          if [ "$(head -c 3 zap-rules.tsv | od -An -tx1 | tr -d ' \n')" = "efbbbf" ]; then
+            echo "::error file=zap-rules.tsv::Le fichier contient un BOM UTF-8 : ZAP ne peut pas le lire."
+            exit 1
+          fi
+          if ! awk -F'\t' 'NF < 2 || $2 !~ /^(FAIL|WARN|IGNORE)$/ { exit 1 }' zap-rules.tsv; then
+            echo "::error file=zap-rules.tsv::Chaque ligne doit être : identifiant, tabulation, FAIL|WARN|IGNORE."
+            exit 1
+          fi
+
+      - name: Configurer Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Construire l'image Docker
-        run: docker build --build-arg APP_VERSION=dast -t vincitasks:dast .
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: vincitasks:dast
+          build-args: |
+            APP_VERSION=dast
+          cache-from: type=gha,scope=dast
+          cache-to: type=gha,mode=max,scope=dast
 
       - name: Démarrer l'application
         run: |
