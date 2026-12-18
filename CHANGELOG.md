@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.3.0](https://github.com/lara139/vincitasks/compare/v1.2.0...v1.3.0) (2026-12-18)
+
+
+### Features
+
+* ajouter les tests DAST et IAST ([5776787](https://github.com/lara139/vincitasks/commit/577678780d61b85f5c6e47470baff63886a885cb))
+
+
+### Bug Fixes
+
+* ajouter les en-têtes HTTP de sécurité ([410f5cf](https://github.com/lara139/vincitasks/commit/410f5cf2a36058d9a696ac024e36ca0932ced2bd))
+* corriger encodage des règles ZAP ([d294eb5](https://github.com/lara139/vincitasks/commit/d294eb5ad0e2569295e92d5c8fe6c48162097c19))
+* corriger les failles de sécurité ([32fc31c](https://github.com/lara139/vincitasks/commit/32fc31cdbe1ce781355c35687e97bad78c34bfcf))
+* corriger les fins de ligne ([446ad3c](https://github.com/lara139/vincitasks/commit/446ad3cea0811fd0f3caf263cd18e3a407554030))
+* corriger les fins de ligne ([dcf9da3](https://github.com/lara139/vincitasks/commit/dcf9da39f4b0524f60a9be5d2da21548655f1efa))
+* renforcer la politique CSP ([f16b7a1](https://github.com/lara139/vincitasks/commit/f16b7a1d58ed842576c9510a61d360210bcdc691))
+
 ## [1.2.0](https://github.com/lara139/vincitasks/compare/v1.1.0...v1.2.0) (2026-12-17)
 
 
