@@ -1,3 +1,3 @@
-﻿10021	FAIL	En-tête X-Content-Type-Options absent : risque de MIME sniffing.
+10021	FAIL	En-tête X-Content-Type-Options absent : risque de MIME sniffing.
 10038	WARN	CSP absente : politique de sécurité du contenu à renforcer.
 10049	IGNORE	Alerte de contenu non stockable, non bloquante pour ce TP.
