@@ -1,8 +1,10 @@
 # Projet VinciTasks – Compte rendu du TP4
 
-**Membre :** Lara, Yann, Emna
+**Membres :** Lara, Yann, Emna
 
 **Dépôt GitHub :** [github.com/lara139/vincitasks](https://github.com/lara139/vincitasks)
+
+---
 
 ## TP4 – Étape 1 : DAST avec OWASP ZAP
 
@@ -13,6 +15,7 @@ Le fichier [`zap-rules.tsv`](zap-rules.tsv), placé à la racine du dépôt, per
 Chaque ligne contient un identifiant de règle, une décision (`FAIL`, `WARN` ou `IGNORE`) et un commentaire explicatif. Les champs sont séparés par de véritables tabulations.
 
 Les décisions permettent de définir le comportement attendu du scan :
+
 - **FAIL** : alerte considérée comme bloquante.
 - **WARN** : alerte à surveiller ou à corriger.
 - **IGNORE** : alerte volontairement ignorée, avec justification.
@@ -24,6 +27,7 @@ Une attention particulière a été portée à l'encodage du fichier. Un caract�
 Un nouveau workflow GitHub Actions a été créé dans [`.github/workflows/dast.yml`](.github/workflows/dast.yml).
 
 Il dispose de deux modes de déclenchement :
+
 - `workflow_run` : lancement après la fin du workflow CD.
 - `workflow_dispatch` : lancement manuel depuis GitHub Actions.
 
@@ -40,16 +44,18 @@ Les différentes étapes du workflow sont les suivantes :
 7. Archivage des rapports HTML et JSON.
 8. Arrêt du conteneur de l'application.
 
-La commande utilisée pour lancer le scan est :
-
-```bash
-chmod a+w "$PWD"
-docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
-  zap-baseline.py -t http://localhost:8000/tasks -c zap-rules.tsv \
-  -r zap-rapport.html -J zap-rapport.json -I
-```
-
 Les rapports sont archivés avec `actions/upload-artifact@v4`. La condition `if: always()` permet de conserver les rapports même lorsque le scan échoue.
+
+**Téléchargement des rapports DAST :**
+
+Les rapports complets générés par OWASP ZAP sont disponibles dans les artefacts du workflow GitHub Actions :
+
+1. Ouvrir l'onglet [Actions du dépôt GitHub](https://github.com/lara139/vincitasks/actions).
+2. Sélectionner une exécution du workflow **DAST**.
+3. Descendre jusqu'à la section **Artifacts**.
+4. Télécharger l'archive `rapports-dast`.
+
+Cette archive contient les rapports détaillés au format HTML et JSON.
 
 ### 3. Exécution du scan DAST
 
@@ -68,7 +74,7 @@ Le premier scan a notamment détecté l'absence de plusieurs en-têtes HTTP de s
 À la suite de cette analyse, plusieurs en-têtes ont été ajoutés dans [`app/__init__.py`](app/__init__.py), à l'aide d'un gestionnaire Flask `after_request` :
 
 - `X-Content-Type-Options: nosniff`
-- `Content-Security-Policy: default-src 'none'`
+- `Content-Security-Policy`
 - `Cache-Control: no-store`
 - `Permissions-Policy: camera=(), microphone=(), geolocation=()`
 - `Cross-Origin-Resource-Policy: same-origin`
@@ -89,13 +95,13 @@ Le premier scan a fait apparaître les alertes suivantes :
 | 90004 | Cross-Origin-Resource-Policy Header Missing or Invalid | WARN | L'absence de cet en-tête ne définit pas de restriction explicite concernant le chargement des ressources depuis d'autres origines. |
 | 10049 | Storable and Cacheable Content | IGNORE | Cette alerte concerne la possibilité de mise en cache des réponses HTTP. Elle est ignorée dans le cadre du TP, car la configuration `Cache-Control: no-store` a été retenue pour privilégier la confidentialité des données. |
 
-Le dernier rapport généré après l'ajout des en-têtes a notamment confirmé la correction de l'alerte `10021`. Il a cependant fait apparaître une alerte concernant la politique CSP : certaines directives, notamment `frame-ancestors`, `form-action` et `base-uri`, ne sont pas explicitement définies.
-
-Cette alerte constitue un point d'amélioration à traiter.
+Le premier scan a donc permis d'identifier plusieurs points à améliorer dans la configuration des réponses HTTP de l'application.
 
 Les décisions de classification sont cohérentes avec les principes de la PSSI concernant la sécurisation des applications, la protection des données et la maîtrise des échanges HTTP.
 
-## Étape 2 – Corriger et protéger
+---
+
+## TP4 – Étape 2 : Corriger et protéger
 
 ### 1. Ajout des en-têtes de sécurité
 
@@ -121,7 +127,11 @@ J'ai créé le fichier [`tests/test_en_tetes.py`](tests/test_en_tetes.py) afin d
 
 Les vérifications sont réalisées sur plusieurs routes de l'application : `/`, `/health` et `/tasks`.
 
-L'exécution de la commande `python -m pytest tests/test_en_tetes.py -v` a donné le résultat suivant :
+L'exécution de la commande suivante :
+
+`python -m pytest tests/test_en_tetes.py -v`
+
+a donné le résultat suivant :
 
 **3 tests réussis sur 3.**
 
@@ -148,11 +158,12 @@ La dernière analyse ne présente donc plus d'alerte classée bloquante ou néce
 
 ![Rapport final des en-têtes de sécurité](preuves/TP04/rapport_header.png)
 
+Le rapport complet de cette dernière analyse peut être téléchargé depuis les artefacts de l'exécution du workflow [DAST sur GitHub Actions](https://github.com/lara139/vincitasks/actions), dans l'archive `rapports-dast`.
 
-### Étape 3 – IAST pédagogique
+---
+
+## TP4 – Étape 3 : IAST pédagogique
 
 **Fichier concerné :** [`tests/test_iast.py`](tests/test_iast.py)
 
 Le test utilise une sonde qui intercepte les appels à `execute()` de SQLite afin de surveiller les requêtes SQL (puits instrumenté). Il injecte un marqueur `ZZTAINTZZ` dans différentes entrées utilisateur : création, recherche et import de tâches. La sonde vérifie si ce marqueur apparaît directement dans le texte de la requête SQL. Si c'est le cas, cela indique qu'une donnée utilisateur a potentiellement été intégrée sans paramétrage. Le test permet ainsi de vérifier la séparation entre les données utilisateur et les instructions SQL.
-
-
