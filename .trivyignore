@@ -1,0 +1,7 @@
+# Exception fictive pour le projet Vincitasks
+# Identifiant : CVE-2026-1234
+# Justification : maintien de la compatibilité avec les anciennes versions de Python utilisées dans le projet.
+# Validé par : Lara SCHWITZGABEL
+# Date d'expiration : 2026-12-31
+
+
