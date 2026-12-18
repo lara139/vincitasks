@@ -19,6 +19,7 @@ jobs:
   lint:
     name: Vérification du code
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     permissions:
       contents: read
@@ -46,6 +47,7 @@ jobs:
     name: Tests Python ${{ matrix.python-version }}
     needs: lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     permissions:
       contents: read
