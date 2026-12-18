@@ -1,0 +1,78 @@
+﻿name: DAST
+
+on:
+  workflow_run:
+    workflows: ["CD"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dast:
+    name: Scan DAST avec OWASP ZAP
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Construire l'image Docker
+        run: docker build --build-arg APP_VERSION=dast -t vincitasks:dast .
+
+      - name: Démarrer l'application
+        run: |
+          docker run -d --name vincitasks-dast -p 8000:8000 vincitasks:dast
+
+      - name: Attendre que l'application soit disponible
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health; then
+              echo "Application disponible."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs vincitasks-dast
+          exit 1
+
+      - name: Créer une tâche de test
+        run: |
+          curl -fsS -X POST http://localhost:8000/tasks \
+            -H "Content-Type: application/json" \
+            -d '{"title":"Tâche de test DAST","priority":"normale"}'
+
+      - name: Lancer le scan OWASP ZAP
+        run: |
+          chmod a+w "$PWD"
+          docker run --rm --network host \
+            -v "$PWD:/zap/wrk:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py \
+            -t http://localhost:8000/tasks \
+            -c zap-rules.tsv \
+            -r zap-rapport.html \
+            -J zap-rapport.json \
+            -I
+
+      - name: Archiver les rapports ZAP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-dast
+          path: |
+            zap-rapport.html
+            zap-rapport.json
+          if-no-files-found: warn
+
+      - name: Arrêter l'application
+        if: always()
+        run: docker rm -f vincitasks-dast || true
